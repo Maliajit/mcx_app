@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>MCX Gold & Silver – Live Trading</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --gold: #D4AF37;
+            --gold2: #F5D77A;
+            --silver: #C0C0C0;
+            --silver2: #E8E8E8;
+            --bg: #0B0B0B;
+            --surface: #161616;
+            --surface2: #1E1E1E;
+            --green: #00C853;
+            --red: #FF3B30;
+            --font-display: 'Syne', sans-serif;
+            --font-body: 'DM Sans', sans-serif;
+        }
+
+        html,
+        body {
+            height: 100%;
+            background: #000;
+            font-family: var(--font-body);
+            color: #fff;
+            overflow: hidden;
+        }
+
+        #root {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #000;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 430px;
+            height: 100vh;
+            max-height: 900px;
+            background: var(--bg);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 80px rgba(212, 175, 55, 0.15), 0 0 160px rgba(0, 0, 0, 0.8);
+            border-radius: 0;
+        }
+
+        @media (min-width: 500px) {
+            .app {
+                border-radius: 32px;
+                height: 90vh;
+            }
+        }
+
+        /* Screens */
+        .screen {
+            position: absolute;
+            inset: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: none;
+            padding-bottom: 90px;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .screen-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100%;
+            padding: 24px;
+        }
+
+        /* Particles canvas */
+        #particles {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Z layering */
+        .content {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Glass */
+        .glass {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-gold {
+            background: rgba(212, 175, 55, 0.06);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+        }
+
+        /* Typography */
+        .title {
+            font-family: var(--font-display);
+            font-weight: 800;
+        }
+
+        .gold-text {
+            background: linear-gradient(135deg, var(--gold), var(--gold2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .silver-text {
+            background: linear-gradient(135deg, var(--silver), var(--silver2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .muted {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .tiny {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        /* Buttons */
+        .btn-gold {
+            background: linear-gradient(135deg, var(--gold), var(--gold2));
+            color: #0B0B0B;
+            font-weight: 700;
+            font-family: var(--font-display);
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            font-size: 15px;
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 30px rgba(212, 175, 55, 0.4);
+        }
+
+        .btn-gold:active {
+            transform: scale(0.97);
+        }
+
+        .btn-silver {
+            background: linear-gradient(135deg, #8E8E8E, var(--silver));
+            color: #0B0B0B;
+            font-weight: 700;
+            font-family: var(--font-display);
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            font-size: 15px;
+        }
+
+        .btn-silver:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 30px rgba(192, 192, 192, 0.3);
+        }
+
+        .btn-silver:active {
+            transform: scale(0.97);
+        }
+
+        .btn-glass {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border-radius: 12px;
+            cursor: pointer;
+            font-family: var(--font-body);
+            transition: background 0.2s;
+        }
+
+        .btn-glass:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        /* Inputs */
+        .input-field {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #fff;
+            font-family: var(--font-body);
+            font-size: 15px;
+            padding: 14px 16px;
+            width: 100%;
+            outline: none;
+            transition: border 0.2s, box-shadow 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: rgba(212, 175, 55, 0.5);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.08);
+        }
+
+        .input-field::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--gold);
+            cursor: pointer;
+        }
+
+        /* Animations */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(24px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0
+            }
+
+            to {
+                opacity: 1
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(0.85);
+                opacity: 0
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.4
+            }
+        }
+
+        @keyframes glow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(212, 175, 55, 0.2)
+            }
+
+            50% {
+                box-shadow: 0 0 50px rgba(212, 175, 55, 0.6)
+            }
+        }
+
+        @keyframes glowGreen {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(0, 200, 83, 0.2)
+            }
+
+            50% {
+                box-shadow: 0 0 50px rgba(0, 200, 83, 0.5)
+            }
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0)
+            }
+
+            50% {
+                transform: translateY(-12px)
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        @keyframes barGrow {
+            from {
+                height: 0
+            }
+
+            to {
+                height: var(--h)
+            }
+        }
+
+        @keyframes numberFlash {
+            0% {
+                opacity: 0.5
+            }
+
+            100% {
+                opacity: 1
+            }
+        }
+
+        .anim-fade-up {
+            animation: fadeUp 0.5s ease forwards;
+        }
+
+        .anim-fade-up-2 {
+            animation: fadeUp 0.5s ease 0.1s both;
+        }
+
+        .anim-fade-up-3 {
+            animation: fadeUp 0.5s ease 0.2s both;
+        }
+
+        .anim-scale-in {
+            animation: scaleIn 0.4s ease forwards;
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            padding: 0 16px 16px;
+        }
+
+        .bottom-nav-inner {
+            background: rgba(18, 18, 18, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 10px 8px;
+            display: flex;
+        }
+
+        .nav-btn {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px 0;
+            border-radius: 14px;
+            transition: background 0.2s;
+        }
+
+        .nav-btn.active {
+            background: rgba(212, 175, 55, 0.12);
+        }
+
+        .nav-btn span.nav-icon {
+            font-size: 20px;
+        }
+
+        .nav-btn span.nav-label {
+            font-size: 11px;
+            font-family: var(--font-display);
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.3);
+            transition: color 0.2s;
+        }
+
+        .nav-btn.active span.nav-label {
+            color: var(--gold);
+        }
+
+        /* Price Cards */
+        .price-card {
+            border-radius: 20px;
+            padding: 18px 16px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+
+        .price-card:active {
+            transform: scale(0.97);
+        }
+
+        .price-card-bg {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            font-size: 70px;
+            opacity: 0.08;
+            pointer-events: none;
+        }
+
+        .price-up {
+            color: var(--green);
+        }
+
+        .price-down {
+            color: var(--red);
+        }
+
+        /* Tab toggle */
+        .tab-bar {
+            border-radius: 14px;
+            padding: 4px;
+            display: flex;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 11px 0;
+            border-radius: 11px;
+            border: none;
+            cursor: pointer;
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--gold), var(--gold2));
+            color: #0B0B0B;
+        }
+
+        /* Metal selector */
+        .metal-sel {
+            border-radius: 18px;
+            padding: 5px;
+            display: flex;
+        }
+
+        .metal-btn {
+            flex: 1;
+            padding: 14px 0;
+            border-radius: 14px;
+            border: none;
+            cursor: pointer;
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 15px;
+            transition: all 0.25s;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .metal-btn.gold-active {
+            background: linear-gradient(135deg, var(--gold), var(--gold2));
+            color: #0B0B0B;
+        }
+
+        .metal-btn.silver-active {
+            background: linear-gradient(135deg, #8E8E8E, var(--silver));
+            color: #0B0B0B;
+        }
+
+        /* Stepper */
+        .stepper {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .step-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.07);
+            color: #fff;
+            font-size: 22px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+
+        .step-btn.plus {
+            background: linear-gradient(135deg, var(--gold), var(--gold2));
+            border: none;
+            color: #0B0B0B;
+            font-weight: 700;
+        }
+
+        .step-btn:active {
+            transform: scale(0.93);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            background: rgba(0, 0, 0, 0.75);
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal-box {
+            animation: scaleIn 0.3s ease;
+            width: 100%;
+            max-width: 340px;
+        }
+
+        /* Chart bars */
+        .chart-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+            height: 64px;
+        }
+
+        .chart-bar {
+            flex: 1;
+            border-radius: 3px 3px 0 0;
+            transition: height 0.4s ease;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(212, 175, 55, 0.3);
+            border-radius: 4px;
+        }
+
+        /* Holdings row */
+        .holding-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .holding-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Divider */
+        .divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.06);
+            margin: 8px 0;
+        }
+
+        .divider-gold {
+            height: 1px;
+            background: rgba(212, 175, 55, 0.2);
+            margin: 12px 0;
+        }
+
+        /* Upload card */
+        .upload-card {
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .upload-card:hover {
+            background: rgba(212, 175, 55, 0.1);
+        }
+
+        /* Status badge */
+        .badge-green {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 200, 83, 0.12);
+            border: 1px solid rgba(0, 200, 83, 0.2);
+            border-radius: 20px;
+            padding: 4px 12px;
+        }
+
+        .dot-pulse {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulse 1.5s ease infinite;
+        }
+
+        /* Summary rows */
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .summary-row:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Profile info row */
+        .profile-row {
+            border-radius: 14px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+
+        .profile-row-icon {
+            font-size: 20px;
+        }
+
+        .profile-row-label {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .profile-row-value {
+            font-weight: 500;
+            margin-top: 2px;
+            font-size: 14px;
+        }
+
+        .profile-row-arrow {
+            color: rgba(255, 255, 255, 0.2);
+            font-size: 18px;
+            margin-left: auto;
+        }
+
+        /* Success check */
+        .success-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00C853, #69F0AE);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 44px;
+            margin: 0 auto 20px;
+            animation: glowGreen 2s ease infinite;
+        }
+
+        /* Padding helper */
+        .pad {
+            padding: 24px;
+        }
+
+        .pad-x {
+            padding: 0 24px;
+        }
+
+        .pad-top {
+            padding-top: 50px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root">
+        <div class="app" id="app">
+            <canvas id="particles"></canvas>
+
+            <!-- ═══════════════════════════════════════ SPLASH ═══ -->
+            <div class="screen active" id="screen-splash">
+                <div class="screen-center content">
+                    <div style="text-align:center;animation:fadeUp 1s ease">
+                        <div
+                            style="width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#D4AF37,#F5D77A);display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 28px;animation:glow 2s ease infinite;box-shadow:0 0 60px rgba(212,175,55,0.4)">
+                            💎</div>
+                        <div class="title gold-text" style="font-size:32px;letter-spacing:-0.5px">MCX Gold & Silver
+                        </div>
+                        <div class="muted tiny" style="margin-top:8px;letter-spacing:2px">Live Precious Metal Trading
+                        </div>
+                        <div style="display:flex;gap:6px;justify-content:center;margin-top:60px">
+                            <div
+                                style="width:6px;height:6px;border-radius:50%;background:#D4AF37;animation:pulse 1.2s ease infinite;animation-delay:0s">
+                            </div>
+                            <div
+                                style="width:6px;height:6px;border-radius:50%;background:#D4AF37;animation:pulse 1.2s ease infinite;animation-delay:0.2s">
+                            </div>
+                            <div
+                                style="width:6px;height:6px;border-radius:50%;background:#D4AF37;animation:pulse 1.2s ease infinite;animation-delay:0.4s">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════ LOGIN ═══ -->
+            <div class="screen" id="screen-login" style="padding-bottom:40px">
+                <div class="content pad pad-top" style="min-height:100%">
+                    <!-- Logo -->
+                    <div style="text-align:center;margin-bottom:32px" class="anim-fade-up">
+                        <div
+                            style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#D4AF37,#F5D77A);display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 14px;box-shadow:0 0 30px rgba(212,175,55,0.3)">
+                            💎</div>
+                        <div class="title gold-text" style="font-size:22px">MCX Gold & Silver</div>
+                        <div class="muted" style="font-size:13px;margin-top:4px">Premium Precious Metal Trading</div>
+                    </div>
+                    <!-- Tabs -->
+                    <div class="glass tab-bar" style="margin-bottom:24px">
+                        <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Login</button>
+                        <button class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+                    </div>
+                    <!-- Login Form -->
+                    <div id="form-login" class="anim-fade-up-2">
+                        <div style="display:flex;flex-direction:column;gap:14px">
+                            <input class="input-field" placeholder="📱 Phone / Email" type="text" />
+                            <input class="input-field" placeholder="🔒 Password" type="password" />
+                            <div style="text-align:right;margin-top:-4px">
+                                <span style="color:#D4AF37;font-size:13px;cursor:pointer">Forgot Password?</span>
+                            </div>
+                            <button class="btn-gold" style="padding:16px;font-size:16px;margin-top:4px;width:100%"
+                                onclick="goTo('home')">Login to Trade →</button>
+                            <div style="display:flex;align-items:center;gap:12px;margin:6px 0">
+                                <div style="flex:1;height:1px;background:rgba(255,255,255,0.1)"></div>
+                                <span class="muted" style="font-size:12px">OR</span>
+                                <div style="flex:1;height:1px;background:rgba(255,255,255,0.1)"></div>
+                            </div>
+                            <button class="btn-glass" style="padding:14px;font-size:15px;font-weight:500">🔑 Continue
+                                with OTP</button>
+                        </div>
+                    </div>
+                    <!-- Signup Form -->
+                    <div id="form-signup" style="display:none" class="anim-fade-up-2">
+                        <div style="display:flex;flex-direction:column;gap:12px">
+                            <div class="glass-gold upload-card">
+                                <div style="font-size:32px;margin-bottom:8px">📷</div>
+                                <div style="color:#D4AF37;font-size:13px;font-weight:600">Upload Profile Photo</div>
+                                <div class="muted" style="font-size:11px;margin-top:4px">Tap to upload your photo</div>
+                            </div>
+                            <input class="input-field" placeholder="👤 Full Name" type="text" />
+                            <input class="input-field" placeholder="✉️ Email Address" type="email" />
+                            <input class="input-field" placeholder="📱 Phone Number" type="tel" />
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                                <input class="input-field" placeholder="🪪 PAN Card" type="text" />
+                                <input class="input-field" placeholder="🆔 Aadhaar" type="text" />
+                            </div>
+                            <input class="input-field" placeholder="🏢 GST Number" type="text" />
+                            <button class="btn-gold" style="padding:16px;font-size:16px;margin-top:4px;width:100%"
+                                onclick="goTo('home')">Create Account →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════ HOME ═══ -->
+            <div class="screen" id="screen-home">
+                <div class="content pad pad-top">
+                    <!-- Header -->
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px"
+                        class="anim-fade-up">
+                        <div>
+                            <div class="muted" style="font-size:13px;letter-spacing:0.5px">Good Morning 👋</div>
+                            <div class="title" style="font-size:24px;margin-top:4px">Hello, Trader</div>
+                            <div class="badge-green" style="margin-top:10px">
+                                <div class="dot-pulse"></div>
+                                <span style="color:#00C853;font-size:12px;font-weight:600">MCX Market Open</span>
+                            </div>
+                        </div>
+                        <button onclick="goTo('profile')"
+                            style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#D4AF37,#F5D77A);border:none;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 15px rgba(212,175,55,0.3)">👤</button>
+                    </div>
+                    <!-- Price Cards -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px"
+                        class="anim-fade-up-2">
+                        <div class="price-card glass"
+                            style="background:linear-gradient(135deg,#2a1f00,#3d2d00);border:1px solid rgba(212,175,55,0.25);box-shadow:0 8px 30px rgba(212,175,55,0.2)"
+                            onclick="openBuy('gold')">
+                            <div class="price-card-bg">🥇</div>
+                            <div style="font-size:22px;margin-bottom:8px">🥇</div>
+                            <div class="muted tiny" style="margin-bottom:6px">Gold</div>
+                            <div class="title gold-text" style="font-size:18px;line-height:1.2" id="home-gold-price">
+                                ₹1,60,000</div>
+                            <div style="font-size:12px;margin-top:8px;font-weight:600" id="home-gold-change"
+                                class="price-up">▲ ₹1,200 today</div>
+                        </div>
+                        <div class="price-card glass"
+                            style="background:linear-gradient(135deg,#1a1a1a,#2a2a2a);border:1px solid rgba(192,192,192,0.2);box-shadow:0 8px 30px rgba(192,192,192,0.12)"
+                            onclick="openBuy('silver')">
+                            <div class="price-card-bg">🥈</div>
+                            <div style="font-size:22px;margin-bottom:8px">🥈</div>
+                            <div class="muted tiny" style="margin-bottom:6px">Silver</div>
+                            <div class="title silver-text" style="font-size:18px;line-height:1.2"
+                                id="home-silver-price">₹92,000</div>
+                            <div style="font-size:12px;margin-top:8px;font-weight:600" id="home-silver-change"
+                                class="price-up">▲ ₹300 today</div>
+                        </div>
+                    </div>
+                    <!-- Chart -->
+                    <div class="glass" style="border-radius:20px;padding:18px 20px;margin-bottom:20px" id="chart-card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+                            <div class="title" style="font-size:15px">24H Movement</div>
+                            <div style="display:flex;gap:14px;font-size:12px">
+                                <span style="color:#D4AF37">● Gold</span>
+                                <span style="color:#C0C0C0">● Silver</span>
+                            </div>
+                        </div>
+                        <div class="chart-bars" id="chart-bars"></div>
+                        <div
+                            style="display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:rgba(255,255,255,0.25)">
+                            <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>Now</span>
+                        </div>
+                    </div>
+                    <!-- Holdings -->
+                    <div class="glass" style="border-radius:20px;padding:18px 20px;margin-bottom:20px">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                            <div class="title" style="font-size:15px">Your Holdings</div>
+                            <span style="color:#D4AF37;font-size:12px;font-weight:600;cursor:pointer">View All →</span>
+                        </div>
+                        <div class="holding-row">
+                            <div>
+                                <div style="font-weight:600;font-size:14px">🥇 Gold</div>
+                                <div class="muted" style="font-size:12px;margin-top:2px">5g</div>
+                            </div>
+                            <div style="text-align:right">
+                                <div style="font-weight:700;font-size:14px">₹8,00,000</div>
+                                <div class="price-up" style="font-size:12px;margin-top:2px">+2.1%</div>
+                            </div>
+                        </div>
+                        <div class="holding-row">
+                            <div>
+                                <div style="font-weight:600;font-size:14px">🥈 Silver</div>
+                                <div class="muted" style="font-size:12px;margin-top:2px">50g</div>
+                            </div>
+                            <div style="text-align:right">
+                                <div style="font-weight:700;font-size:14px">₹46,00,000</div>
+                                <div class="price-up" style="font-size:12px;margin-top:2px">+0.8%</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Quick Buy -->
+                    <div class="title" style="font-size:16px;margin-bottom:14px">Quick Buy</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px">
+                        <button class="btn-gold"
+                            style="padding:18px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:16px"
+                            onclick="openBuy('gold')">
+                            <span style="font-size:26px">🥇</span><span>Buy Gold</span>
+                        </button>
+                        <button class="btn-silver"
+                            style="padding:18px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:16px"
+                            onclick="openBuy('silver')">
+                            <span style="font-size:26px">🥈</span><span>Buy Silver</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="bottom-nav">
+                    <div class="bottom-nav-inner" id="nav-home">
+                        <button class="nav-btn active" onclick="goTo('home')"><span class="nav-icon">🏠</span><span
+                                class="nav-label">Home</span></button>
+                        <button class="nav-btn" onclick="goTo('buy')"><span class="nav-icon">📈</span><span
+                                class="nav-label">Buy</span></button>
+                        <button class="nav-btn" onclick="goTo('profile')"><span class="nav-icon">👤</span><span
+                                class="nav-label">Profile</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════ BUY ═══ -->
+            <div class="screen" id="screen-buy">
+                <div class="content pad pad-top">
+                    <!-- Header -->
+                    <div style="display:flex;align-items:center;gap:12px;margin-bottom:26px" class="anim-fade-up">
+                        <button onclick="goTo('home')"
+                            style="width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,0.07);border:none;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center">←</button>
+                        <div class="title" style="font-size:22px">Place Order</div>
+                    </div>
+                    <!-- Metal Selector -->
+                    <div class="glass metal-sel" style="margin-bottom:20px" class="anim-fade-up-2">
+                        <button class="metal-btn gold-active" id="sel-gold" onclick="selectMetal('gold')">🥇
+                            Gold</button>
+                        <button class="metal-btn" id="sel-silver" onclick="selectMetal('silver')">🥈 Silver</button>
+                    </div>
+                    <!-- Live Price -->
+                    <div class="glass-gold"
+                        style="border-radius:18px;padding:20px;margin-bottom:18px;text-align:center">
+                        <div class="muted tiny" style="margin-bottom:6px">Live <span id="buy-metal-label">Gold</span>
+                            Price</div>
+                        <div class="title gold-text" style="font-size:30px" id="buy-live-price">₹1,60,000</div>
+                        <div style="font-size:13px;margin-top:6px;font-weight:600" id="buy-live-change"
+                            class="price-up">▲ ₹1,200 today</div>
+                    </div>
+                    <!-- Quantity -->
+                    <div class="glass" style="border-radius:18px;padding:18px 20px;margin-bottom:16px">
+                        <div class="muted tiny" style="margin-bottom:14px">Quantity (grams)</div>
+                        <div class="stepper">
+                            <button class="step-btn" onclick="changeQty(-1)">−</button>
+                            <div class="title" style="flex:1;text-align:center;font-size:28px" id="qty-display">1g</div>
+                            <button class="step-btn plus" onclick="changeQty(1)">+</button>
+                        </div>
+                        <input type="range" min="1" max="100" value="1" id="qty-slider" oninput="setQty(this.value)"
+                            style="margin-top:14px" />
+                    </div>
+                    <!-- Trigger Price -->
+                    <div class="glass" style="border-radius:18px;padding:18px 20px;margin-bottom:18px">
+                        <div class="muted tiny" style="margin-bottom:10px">⚡ Auto Buy Trigger Price</div>
+                        <input class="input-field" placeholder="e.g. ₹1,56,000" type="number" id="trigger-input"
+                            oninput="updateTrigger(this.value)" />
+                        <div id="trigger-hint" style="font-size:12px;color:#D4AF37;margin-top:8px;display:none"></div>
+                    </div>
+                    <!-- Summary -->
+                    <div class="glass-gold" style="border-radius:18px;padding:18px 20px;margin-bottom:20px">
+                        <div class="summary-row">
+                            <span class="muted" style="font-size:14px">Price per gram</span>
+                            <span style="font-weight:600" id="sum-price">₹1,60,000</span>
+                        </div>
+                        <div class="summary-row">
+                            <span class="muted" style="font-size:14px">Quantity</span>
+                            <span style="font-weight:600" id="sum-qty">1g</span>
+                        </div>
+                        <div class="divider-gold"></div>
+                        <div class="summary-row" style="margin-bottom:0">
+                            <span class="title" style="font-size:16px">Total Amount</span>
+                            <span class="title gold-text" style="font-size:18px" id="sum-total">₹1,60,000</span>
+                        </div>
+                    </div>
+                    <button class="btn-gold" style="width:100%;padding:18px;font-size:17px"
+                        onclick="confirmBuy()">Confirm Buy Order →</button>
+                </div>
+                <!-- Limit Modal -->
+                <div class="modal-overlay" id="limit-modal" style="display:none">
+                    <div class="modal-box">
+                        <div
+                            style="background:linear-gradient(135deg,#1a0505,#2a0808);border:1px solid rgba(255,59,48,0.3);border-radius:24px;padding:32px 28px;text-align:center;box-shadow:0 0 60px rgba(255,59,48,0.2)">
+                            <div style="font-size:48px;margin-bottom:16px">⚠️</div>
+                            <div class="title" style="font-size:20px;color:#FF3B30;margin-bottom:10px">Purchase Limit
+                                Exceeded</div>
+                            <div class="muted" style="font-size:14px;line-height:1.6;margin-bottom:24px">
+                                Admin limit is <strong style="color:#fff">₹80,00,000</strong>. Your order of <strong
+                                    style="color:#FF3B30" id="modal-order-amt">₹0</strong> exceeds this limit. Please
+                                reduce order amount.
+                            </div>
+                            <button onclick="document.getElementById('limit-modal').style.display='none'"
+                                style="background:#FF3B30;border:none;border-radius:12px;padding:14px;color:#fff;font-family:'Syne',sans-serif;font-weight:700;font-size:15px;cursor:pointer;width:100%">Adjust
+                                Order</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="bottom-nav">
+                    <div class="bottom-nav-inner">
+                        <button class="nav-btn" onclick="goTo('home')"><span class="nav-icon">🏠</span><span
+                                class="nav-label">Home</span></button>
+                        <button class="nav-btn active" onclick="goTo('buy')"><span class="nav-icon">📈</span><span
+                                class="nav-label">Buy</span></button>
+                        <button class="nav-btn" onclick="goTo('profile')"><span class="nav-icon">👤</span><span
+                                class="nav-label">Profile</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════ SUCCESS ═══ -->
+            <div class="screen" id="screen-success">
+                <div class="screen-center content" style="padding:24px">
+                    <div style="width:100%;max-width:360px;animation:scaleIn 0.5s ease">
+                        <div style="text-align:center;margin-bottom:32px">
+                            <div class="success-circle">✓</div>
+                            <div class="title" style="font-size:26px">Order Confirmed!</div>
+                            <div class="muted" style="font-size:14px;margin-top:6px">Your purchase is being processed
+                            </div>
+                        </div>
+                        <div class="glass" style="border-radius:20px;padding:24px;margin-bottom:16px"
+                            id="success-details">
+                            <!-- filled by JS -->
+                        </div>
+                        <button class="btn-gold" style="width:100%;padding:16px;font-size:16px" onclick="goTo('home')">←
+                            Back to Dashboard</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════ PROFILE ═══ -->
+            <div class="screen" id="screen-profile">
+                <div class="content">
+                    <!-- Header bg -->
+                    <div
+                        style="padding:50px 24px 28px;background:linear-gradient(180deg,rgba(212,175,55,0.1) 0%,transparent 100%)">
+                        <button onclick="goTo('home')"
+                            style="background:none;border:none;color:rgba(255,255,255,0.5);font-size:24px;cursor:pointer;margin-bottom:18px;display:block">←</button>
+                        <div style="text-align:center;padding-bottom:8px">
+                            <div
+                                style="width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,#D4AF37,#F5D77A);margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 0 30px rgba(212,175,55,0.3);animation:glow 3s ease infinite">
+                                👤</div>
+                            <div class="title" style="font-size:22px">Rahul Sharma</div>
+                            <div class="muted" style="font-size:14px;margin-top:4px">Premium Trader</div>
+                            <div
+                                style="display:inline-block;background:rgba(212,175,55,0.15);border:1px solid rgba(212,175,55,0.3);border-radius:20px;padding:4px 14px;margin-top:10px;font-size:12px;color:#D4AF37;font-weight:600">
+                                ✓ KYC Verified</div>
+                        </div>
+                    </div>
+                    <div style="padding:0 24px">
+                        <div class="profile-row glass"><span class="profile-row-icon">📱</span>
+                            <div>
+                                <div class="profile-row-label">Phone</div>
+                                <div class="profile-row-value">+91 98765 43210</div>
+                            </div><span class="profile-row-arrow">›</span>
+                        </div>
+                        <div class="profile-row glass"><span class="profile-row-icon">✉️</span>
+                            <div>
+                                <div class="profile-row-label">Email</div>
+                                <div class="profile-row-value">rahul@example.com</div>
+                            </div><span class="profile-row-arrow">›</span>
+                        </div>
+                        <div class="profile-row glass"><span class="profile-row-icon">🪪</span>
+                            <div>
+                                <div class="profile-row-label">PAN</div>
+                                <div class="profile-row-value">ABCDE1234F</div>
+                            </div><span class="profile-row-arrow">›</span>
+                        </div>
+                        <div class="profile-row glass"><span class="profile-row-icon">🆔</span>
+                            <div>
+                                <div class="profile-row-label">Aadhaar</div>
+                                <div class="profile-row-value">XXXX XXXX 4321</div>
+                            </div><span class="profile-row-arrow">›</span>
+                        </div>
+                        <div class="profile-row glass"><span class="profile-row-icon">🏢</span>
+                            <div>
+                                <div class="profile-row-label">GST</div>
+                                <div class="profile-row-value">29ABCDE1234F1Z5</div>
+                            </div><span class="profile-row-arrow">›</span>
+                        </div>
+                        <button class="glass-gold"
+                            style="width:100%;padding:14px;border-radius:14px;color:#D4AF37;font-weight:600;font-family:'Syne',sans-serif;border:none;cursor:pointer;margin-bottom:10px;font-size:15px;margin-top:6px">✏️
+                            Edit Profile</button>
+                        <button onclick="goTo('login')"
+                            style="width:100%;padding:14px;border-radius:14px;background:rgba(255,59,48,0.1);border:1px solid rgba(255,59,48,0.2);color:#FF3B30;font-weight:600;font-family:'Syne',sans-serif;cursor:pointer;font-size:15px">🚪
+                            Logout</button>
+                    </div>
+                </div>
+                <div class="bottom-nav">
+                    <div class="bottom-nav-inner">
+                        <button class="nav-btn" onclick="goTo('home')"><span class="nav-icon">🏠</span><span
+                                class="nav-label">Home</span></button>
+                        <button class="nav-btn" onclick="goTo('buy')"><span class="nav-icon">📈</span><span
+                                class="nav-label">Buy</span></button>
+                        <button class="nav-btn active" onclick="goTo('profile')"><span class="nav-icon">👤</span><span
+                                class="nav-label">Profile</span></button>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /app -->
+    </div><!-- /root -->
+
+    <script>
+        // ══════════════════════════════════════════════════════════
+        // STATE
+        // ══════════════════════════════════════════════════════════
+        const LIMIT = 8000000;
+        let goldPrice = 160000;
+        let silverPrice = 92000;
+        let goldChange = 1200;
+        let silverChange = 300;
+        let selectedMetal = 'gold';
+        let qty = 1;
+        let currentScreen = 'splash';
+
+        // ══════════════════════════════════════════════════════════
+        // PARTICLES
+        // ══════════════════════════════════════════════════════════
+        (function initParticles() {
+            const canvas = document.getElementById('particles');
+            const ctx = canvas.getContext('2d');
+            let W, H, particles = [];
+            function resize() {
+                W = canvas.width = canvas.offsetWidth;
+                H = canvas.height = canvas.offsetHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+            for (let i = 0; i < 20; i++) {
+                particles.push({
+                    x: Math.random() * 1000,
+                    y: Math.random() * 1000,
+                    r: Math.random() * 40 + 15,
+                    dx: (Math.random() - 0.5) * 0.3,
+                    dy: (Math.random() - 0.5) * 0.3,
+                    gold: Math.random() > 0.4,
+                    opacity: Math.random() * 0.15 + 0.05
+                });
+            }
+            function draw() {
+                ctx.clearRect(0, 0, W, H);
+                particles.forEach(p => {
+                    p.x += p.dx; p.y += p.dy;
+                    if (p.x < -p.r) p.x = W + p.r;
+                    if (p.x > W + p.r) p.x = -p.r;
+                    if (p.y < -p.r) p.y = H + p.r;
+                    if (p.y > H + p.r) p.y = -p.r;
+                    const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+                    const c = p.gold ? `rgba(212,175,55,${p.opacity})` : `rgba(192,192,192,${p.opacity * 0.7})`;
+                    grad.addColorStop(0, c);
+                    grad.addColorStop(1, 'transparent');
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        })();
+
+        // ══════════════════════════════════════════════════════════
+        // CHART
+        // ══════════════════════════════════════════════════════════
+        function buildChart() {
+            const bars = document.getElementById('chart-bars');
+            if (!bars) return;
+            bars.innerHTML = '';
+            for (let i = 0; i < 24; i++) {
+                const h = Math.round(20 + Math.random() * 44);
+                const isNow = i === 23;
+                const div = document.createElement('div');
+                div.className = 'chart-bar';
+                div.style.flex = '1';
+                div.style.height = h + 'px';
+                div.style.background = isNow ? '#D4AF37' : 'rgba(212,175,55,0.28)';
+                div.style.borderRadius = '3px 3px 0 0';
+                bars.appendChild(div);
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════
+        // PRICE SIMULATION
+        // ══════════════════════════════════════════════════════════
+        function fmtINR(n) { return '₹' + n.toLocaleString('en-IN'); }
+
+        function animNumber(el, target) {
+            const start = parseInt(el.dataset.val || target);
+            const duration = 500;
+            const startTime = performance.now();
+            function step(now) {
+                const p = Math.min((now - startTime) / duration, 1);
+                const e = 1 - Math.pow(1 - p, 3);
+                const val = Math.round(start + (target - start) * e);
+                el.textContent = fmtINR(val);
+                el.dataset.val = val;
+                if (p < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        function updatePrices() {
+            const gDelta = Math.floor((Math.random() - 0.48) * 400);
+            const sDelta = Math.floor((Math.random() - 0.48) * 200);
+            goldPrice = Math.max(150000, goldPrice + gDelta);
+            silverPrice = Math.max(85000, silverPrice + sDelta);
+            goldChange += gDelta;
+            silverChange += sDelta;
+
+            // Home
+            const hgp = document.getElementById('home-gold-price');
+            const hsp = document.getElementById('home-silver-price');
+            if (hgp) animNumber(hgp, goldPrice);
+            if (hsp) animNumber(hsp, silverPrice);
+
+            const hgc = document.getElementById('home-gold-change');
+            const hsc = document.getElementById('home-silver-change');
+            if (hgc) {
+                hgc.textContent = (goldChange >= 0 ? '▲ ' : '▼ ') + fmtINR(Math.abs(goldChange)) + ' today';
+                hgc.className = goldChange >= 0 ? 'price-up' : 'price-down';
+            }
+            if (hsc) {
+                hsc.textContent = (silverChange >= 0 ? '▲ ' : '▼ ') + fmtINR(Math.abs(silverChange)) + ' today';
+                hsc.className = silverChange >= 0 ? 'price-up' : 'price-down';
+            }
+
+            // Buy screen
+            updateBuyScreen();
+        }
+
+        setInterval(updatePrices, 2000);
+
+        // ══════════════════════════════════════════════════════════
+        // SCREEN NAVIGATION
+        // ══════════════════════════════════════════════════════════
+        function goTo(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById('screen-' + screenId);
+            if (target) { target.classList.add('active'); target.scrollTop = 0; }
+            currentScreen = screenId;
+            if (screenId === 'home') buildChart();
+            if (screenId === 'buy') updateBuyScreen();
+        }
+
+        // Auto-advance splash
+        setTimeout(() => goTo('login'), 2800);
+
+        // ══════════════════════════════════════════════════════════
+        // LOGIN TABS
+        // ══════════════════════════════════════════════════════════
+        function switchTab(tab) {
+            document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+            document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+            document.getElementById('form-login').style.display = tab === 'login' ? 'block' : 'none';
+            document.getElementById('form-signup').style.display = tab === 'signup' ? 'block' : 'none';
+        }
+
+        // ══════════════════════════════════════════════════════════
+        // BUY SCREEN
+        // ══════════════════════════════════════════════════════════
+        function openBuy(metal) {
+            selectedMetal = metal;
+            goTo('buy');
+            selectMetal(metal);
+        }
+
+        function selectMetal(metal) {
+            selectedMetal = metal;
+            const sg = document.getElementById('sel-gold');
+            const ss = document.getElementById('sel-silver');
+            sg.className = 'metal-btn' + (metal === 'gold' ? ' gold-active' : '');
+            ss.className = 'metal-btn' + (metal === 'silver' ? ' silver-active' : '');
+            updateBuyScreen();
+        }
+
+        function updateBuyScreen() {
+            const price = selectedMetal === 'gold' ? goldPrice : silverPrice;
+            const change = selectedMetal === 'gold' ? goldChange : silverChange;
+            const label = selectedMetal === 'gold' ? 'Gold' : 'Silver';
+
+            const lbl = document.getElementById('buy-metal-label');
+            const blp = document.getElementById('buy-live-price');
+            const blc = document.getElementById('buy-live-change');
+            const sp = document.getElementById('sum-price');
+            const sq = document.getElementById('sum-qty');
+            const st = document.getElementById('sum-total');
+
+            if (lbl) lbl.textContent = label;
+            if (blp) animNumber(blp, price);
+            if (blc) {
+                blc.textContent = (change >= 0 ? '▲ ' : '▼ ') + fmtINR(Math.abs(change)) + ' today';
+                blc.className = change >= 0 ? 'price-up' : 'price-down';
+            }
+            if (sp) sp.textContent = fmtINR(price);
+            if (sq) sq.textContent = qty + 'g';
+            if (st) st.textContent = fmtINR(price * qty);
+        }
+
+        function changeQty(delta) {
+            qty = Math.max(1, Math.min(100, qty + delta));
+            document.getElementById('qty-display').textContent = qty + 'g';
+            document.getElementById('qty-slider').value = qty;
+            updateBuyScreen();
+        }
+
+        function setQty(val) {
+            qty = parseInt(val);
+            document.getElementById('qty-display').textContent = qty + 'g';
+            updateBuyScreen();
+        }
+
+        function updateTrigger(val) {
+            const hint = document.getElementById('trigger-hint');
+            if (val && !isNaN(val)) {
+                hint.style.display = 'block';
+                hint.textContent = '🔔 Auto buy will trigger at ' + fmtINR(parseInt(val));
+            } else {
+                hint.style.display = 'none';
+            }
+        }
+
+        function confirmBuy() {
+            const price = selectedMetal === 'gold' ? goldPrice : silverPrice;
+            const total = price * qty;
+            if (total > LIMIT) {
+                document.getElementById('modal-order-amt').textContent = fmtINR(total);
+                document.getElementById('limit-modal').style.display = 'flex';
+                return;
+            }
+            // Show success
+            const details = document.getElementById('success-details');
+            const rows = [
+                ['Metal', selectedMetal === 'gold' ? '🥇 Gold' : '🥈 Silver'],
+                ['Quantity', qty + 'g'],
+                ['Price / g', fmtINR(price)],
+                ['Total', fmtINR(total)]
+            ];
+            details.innerHTML = rows.map(([k, v], i) => `
+    <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:${i < rows.length - 1 ? '1px solid rgba(255,255,255,0.06)' : 'none'}">
+      <span style="color:rgba(255,255,255,0.4);font-size:14px">${k}</span>
+      <span style="font-weight:${k === 'Total' ? '800' : '600'};color:${k === 'Total' ? '#D4AF37' : '#fff'};font-family:${k === 'Total' ? '\'Syne\',sans-serif' : 'inherit'}">${v}</span>
+    </div>
+  `).join('');
+            goTo('success');
+        }
+
+        // ══════════════════════════════════════════════════════════
+        // INIT
+        // ══════════════════════════════════════════════════════════
+        buildChart();
+        // Animate chart bars randomly every 4s
+        setInterval(() => {
+            if (currentScreen === 'home') buildChart();
+        }, 4000);
+    </script>
+</body>
+
+</html>
